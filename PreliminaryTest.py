@@ -46,7 +46,11 @@ def concave_descent(alpha, sigma, iterations, start):
         sgd -= alpha * (grad_f2(*sgd) + noise)
         sgd_path.append(sgd.copy())
 
-        gd_error.append(f2_concave(*gd) + 1.5)
+        # This code is pretty terrible
+        # If you want to change the function then you will need to modify \/this\/ to match the expected minimum.
+        # Also for this function we have many minima but this is the lowest nearby to the starting point.
+
+        gd_error.append(f2_concave(*gd) + 1.5) # we add 1.5 because the minimum f(x*) = -1.5 -> y_i - x_i = error
         sgd_error.append(f2_concave(*sgd) + 1.5)
 
     gd_path = np.array(gd_path)
@@ -115,7 +119,7 @@ def convex_descent(alpha, sigma, iterations, start):
             sgd -= alpha * (grad_f1(*sgd) + noise)
             sgd_path.append(sgd.copy())
     
-            gd_error.append(f1(*gd) + 1)
+            gd_error.append(f1(*gd) + 1) # we add one because the minimum f(x*) = -1 -> y_i - x_i = error
             sgd_error.append(f1(*sgd) + 1)
     
         gd_path = np.array(gd_path)
