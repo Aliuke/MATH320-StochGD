@@ -16,7 +16,9 @@ import numpy as np
 SEED = 321
 
 DECAY = 0.025  # SGD learning-rate decay: alpha_i = alpha_0 / (1 + DECAY * i)
-
+#adam stuff
+Al= 0.2
+BETA1, BETA2, EPS = 0.9, 0.999, 1e-8
 
 # --------------------------------------------------------------------------
 # Functions and gradients
@@ -67,16 +69,20 @@ CONCAVE = Problem("Non-convex", f2, grad_f2, min_value=-1.5)
 # Optimization
 # --------------------------------------------------------------------------
 
-def run_descent(problem, start, alpha, sigma, iterations, decay=DECAY):
+def run_descent(problem, start, alpha, sigma, iterations, decay=DECAY,  adam_alpha=Al):
     """Run GD and noisy SGD side by side from the same start.
 
     Returns (gd_path, sgd_path, gd_error, sgd_error) as numpy arrays.
     """
     gd = start.astype(float)   # astype returns a copy, so `start` is untouched
     sgd = gd.copy()
+    adam = gd.copy()
+    m, v = np.zeros(2), np.zeros(2)
 
-    gd_path, sgd_path = [gd.copy()], [sgd.copy()]
+    gd_path, sgd_path, adam_path = [gd.copy()], [sgd.copy()], [adam.copy()]
     gd_error, sgd_error = [problem.error(gd)], [problem.error(sgd)]
+    adam_error = [problem.error(adam)]
+
 
     for i in range(iterations):
         # Ordinary gradient descent with a fixed learning rate
@@ -87,20 +93,34 @@ def run_descent(problem, start, alpha, sigma, iterations, decay=DECAY):
         noise = np.random.normal(0, sigma, size=2)
         sgd -= step * (problem.grad(*sgd) + noise)
 
+
+        #adam w/ same gn
+        g = problem.grad(*adam) + noise
+        m = BETA1 * m + (1 - BETA1) * g
+        v = BETA2 * v + (1 - BETA2) * g**2
+        adam -= adam_alpha * (m / (1 - BETA1**(i + 1))) / (np.sqrt(v / (1 - BETA2**(i + 1))) + EPS)
+
+
         gd_path.append(gd.copy())
         sgd_path.append(sgd.copy())
+        adam_path.append(adam.copy())
+        
         gd_error.append(problem.error(gd))
         sgd_error.append(problem.error(sgd))
+        adam_error.append(problem.error(adam))
 
-    return (np.array(gd_path), np.array(sgd_path),
-            np.array(gd_error), np.array(sgd_error))
+
+
+    
+    return (np.array(gd_path), np.array(sgd_path), np.array(adam_path),
+            np.array(gd_error), np.array(sgd_error),  np.array(adam_error))
 
 
 # --------------------------------------------------------------------------
 # Plotting
 # --------------------------------------------------------------------------
 
-def plot_paths(problem, gd_path, sgd_path, plot_range=(-5, 5)):
+def plot_paths(problem, gd_path, sgd_path,adam_path, plot_range=(-5, 5)):
     """Contour plot of the function with both descent paths overlaid."""
     axis = np.linspace(*plot_range, 100)
     X, Y = np.meshgrid(axis, axis)
@@ -112,6 +132,9 @@ def plot_paths(problem, gd_path, sgd_path, plot_range=(-5, 5)):
              marker='o', markersize=3, label='Gradient Descent')
     plt.plot(sgd_path[:, 0], sgd_path[:, 1],
              marker='o', markersize=3, label='Noisy SGD')
+    plt.plot(adam_path[:, 0], adam_path[:, 1],
+             marker='o', markersize=3, label='Adam')
+
 
     if problem.minimum_point is not None:
         plt.scatter(*problem.minimum_point, color='red', marker='*', s=150,
@@ -119,19 +142,20 @@ def plot_paths(problem, gd_path, sgd_path, plot_range=(-5, 5)):
 
     plt.xlabel('x')
     plt.ylabel('y')
-    plt.title(f'Gradient Descent vs. Noisy SGD ({problem.name})')
+    plt.title(f'Gradient Descent vs. Noisy SGD vs. Adam ({problem.name})')
     plt.legend()
     plt.grid()
     plt.show()
 
 
-def plot_errors(problem, gd_error, sgd_error):
+def plot_errors(problem, gd_error, sgd_error,adam_error):
     """Log-scale plot of error (f(x_i) - f(x*)) against iteration."""
     plt.figure(figsize=(9, 7))
     plt.yscale('log')
 
     plt.plot(gd_error, label='Gradient Descent')
     plt.plot(sgd_error, label='Noisy SGD')
+    plt.plot(adam_error, label='Adam')
 
     plt.xlabel('Iterations')
     plt.ylabel('Error')
@@ -143,10 +167,10 @@ def plot_errors(problem, gd_error, sgd_error):
 
 def compare_descent(problem, start, alpha, sigma, iterations):
     """Run both optimizers on `problem` and show the path and error plots."""
-    gd_path, sgd_path, gd_error, sgd_error = run_descent(
+    gd_path, sgd_path, adam_path, gd_error, sgd_error, adam_error = run_descent(
         problem, start, alpha, sigma, iterations)
-    plot_paths(problem, gd_path, sgd_path)
-    plot_errors(problem, gd_error, sgd_error)
+    plot_paths(problem, gd_path, sgd_path, adam_path)
+    plot_errors(problem, gd_error, sgd_error, adam_error)
 
 
 # --------------------------------------------------------------------------
