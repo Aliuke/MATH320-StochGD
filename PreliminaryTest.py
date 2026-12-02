@@ -13,7 +13,8 @@ import numpy as np
 #   reach as close to the exact minimum.
 # - If we slightly move the starting point, the situation can flip, where GD
 #   always goes to a false minimum, but SGD doesn't always.
-SEED = 321
+# changing from seed 321 to 227 as thats a better rep for all 3
+SEED = 227
 
 DECAY = 0.025  # SGD learning-rate decay: alpha_i = alpha_0 / (1 + DECAY * i)
 #adam stuff
