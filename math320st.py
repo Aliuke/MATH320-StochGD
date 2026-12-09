@@ -23,7 +23,7 @@ X_all= diabetes.data.astype(np.float32)
 y_all = diabetes.target.astype(np.float32)
 pd.DataFrame(X_all, columns=diabetes.feature_names).assign(target=y_all).head()
 
-X_tr, X_te, y_tr, y_te = train_test_split(X_all, y_all, test_size=TEST_FRACTION, random_state=320)
+X_tr, X_te, y_tr, y_te = train_test_split(X_all, y_all, test_size=TEST_amt, random_state=320)
 x_scaler=StandardScaler().fit(X_tr)
 y_scaler=StandardScaler().fit(y_tr.reshape(-1, 1))
 to_t= lambda a: torch.tensor(a, dtype=torch.float32)
